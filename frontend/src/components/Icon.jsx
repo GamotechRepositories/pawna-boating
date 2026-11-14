@@ -11,6 +11,8 @@ const maskedIcons = { boat: boatIcon, tent: tentIcon, archery: archeryIcon, ches
 const imageIcons = { leaf: leafIcon, badminton: badmintonIcon, cricket: cricketIcon, carrom: carromIcon }
 
 const paths = {
+  chevronLeft: 'm15 6-6 6 6 6',
+  chevronRight: 'm9 6 6 6-6 6',
   campTent: 'M3 21 12 3l9 18H3ZM8 21l4-8 4 8M10 3l4 0',
   cabin: 'm3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8',
   coffee: 'M4 8h13v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8ZM17 8h2a3 3 0 1 1 0 6h-2M7 2v3M11 2v3M15 2v3',

@@ -13,7 +13,7 @@ import NotFoundPage from '../pages/NotFoundPage'
 const AdminPage = lazy(() => import('../pages/AdminPage'))
 
 export const routes = {
-  '/admin': { component: AdminPage, title: 'Content Admin' },
+  '/admin/*': { component: AdminPage, title: 'Camp Admin' },
   '/': { component: HomePage, title: 'Boating & Jungle River Camp' },
   '/stays/:stayId': { component: StayDetailsPage, title: 'Stay Details' },
   '/stays': { component: StaysPage, title: 'Our Stays' },
@@ -23,6 +23,7 @@ export const routes = {
   '/plan-your-visit': { component: VisitPage, title: 'Plan Your Visit' },
 }
 export function getRoute(path) {
+  if (path === '/admin' || path.startsWith('/admin/')) return routes['/admin/*']
   const match = matchPath('/stays/:stayId', path)
   if (match) {
     const stay = stays.find(item => item.id === match.params.stayId)

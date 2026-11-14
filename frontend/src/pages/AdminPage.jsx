@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Fragment, useEffect, useState } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import Icon from '../components/Icon'
+import pawnaLogo from '../assets/pawnaLogo-Photoroom.png'
+import './admin.css'
 import AdminBookings from '../components/AdminBookings'
+import AdminBookingDetails from './AdminBookingDetails'
 import { supabase } from '../services/supabase'
 import { sections, editValues, buildPayload } from '../utility/adminContent'
 
@@ -42,8 +46,7 @@ function ContentEditor({ table, row, onDone, onCancel, onBusy }) {
   </form>
 }
 
-function ContentManager() {
-  const [table, setTable] = useState('staying_experiences')
+function ContentManager({ table }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
@@ -72,27 +75,68 @@ function ContentManager() {
     finally { setBusy(false) }
   }
   return <>
-    <nav aria-label="Content sections" className="mb-6 flex flex-wrap gap-2">{Object.entries(sections).map(([key, section]) => <button key={key} disabled={busy} aria-current={key === table ? 'page' : undefined} className={key === table ? primary : button} onClick={() => {
-      if (editor && !window.confirm('Discard the current unsaved edits?')) return
-      setTable(key); setEditor(null); setDeleting(null); setRows([]); setLoading(true); setMessage(''); setError(''); setVersion(value => value + 1)
-    }}>{section.label}</button>)}</nav>
     {message && <p role="status" className="mb-5 rounded-lg bg-jungle/10 p-4">{message}</p>}
     {error && <p role="alert" className="mb-5 rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
     {editor ? <ContentEditor key={`${table}-${editor.row?.id || 'new'}`} table={table} row={editor.row} onBusy={setBusy} onCancel={() => { if (window.confirm('Discard unsaved edits?')) setEditor(null) }} onDone={message => { setEditor(null); setMessage(message); reload() }} /> : <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-display text-2xl">{sections[table].label}</h2><p className="mt-1 text-sm text-forest/70">Manage drafts and published content.</p></div><div className="flex gap-2"><button className={button} disabled={loading || busy} onClick={reload}>Refresh</button><button className={primary} disabled={busy} onClick={() => { setEditor({ row: null }); setMessage('') }}>Add {sections[table].singular}</button></div></div>
-      {loading ? <p role="status" className="py-10">Loading content…</p> : !rows.length ? <p className="rounded-xl border border-sand bg-white p-8">No content yet. Add your first {sections[table].singular}.</p> : <ul className="space-y-3">{rows.map(row => <li key={row.id} className="rounded-xl border border-sand bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-4"><div className="min-w-0"><h3 className="break-words font-semibold">{row.name || row.title}</h3><p className="mt-1 text-sm text-forest/70">{row.is_published ? 'Published' : 'Draft'} · Order {row.sort_order}{row.price !== undefined ? ` · ₹${Number(row.price).toLocaleString('en-IN')} ${row.price_unit}` : ''}</p></div><div className="flex gap-2"><button disabled={busy} className={button} aria-label={`Edit ${row.name || row.title}`} onClick={() => { setEditor({ row }); setMessage('') }}>Edit</button><button disabled={busy} className={`${button} text-red-700`} aria-label={`Delete ${row.name || row.title}`} onClick={() => setDeleting(row)}>Delete</button></div></div>
-        {deleting?.id === row.id && <div className="mt-4 border-t border-sand pt-4"><p>Delete “{row.name || row.title}”? This cannot be undone.</p><div className="mt-3 flex gap-2"><button disabled={busy} className={`${button} bg-red-700 text-white hover:bg-red-800`} onClick={remove}>{busy ? 'Deleting…' : 'Confirm delete'}</button><button disabled={busy} className={button} onClick={() => setDeleting(null)}>Keep content</button></div></div>}
-      </li>)}</ul>}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="mt-1 text-sm text-forest/70">Manage drafts and published content.</p></div><div className="flex gap-2"><button className={button} disabled={loading || busy} onClick={reload}>Refresh</button><button className={primary} disabled={busy} onClick={() => { setEditor({ row: null }); setMessage('') }}>Add {sections[table].singular}</button></div></div>
+      {loading ? <p role="status" className="py-10">Loading content…</p> : !rows.length ? <p className="rounded-xl border border-sand bg-white p-8">No content yet. Add your first {sections[table].singular}.</p> : <div className="admin-bookings-table-wrap" role="region" aria-label={`${sections[table].label} table`} tabIndex={0}><table className="admin-bookings-table admin-content-table"><caption className="sr-only">{sections[table].label} and publishing details</caption><thead><tr><th scope="col">{table === 'reviews' ? 'Guest' : table === 'video_gallery' ? 'Video' : 'Stay'}</th><th scope="col">{table === 'staying_experiences' ? 'Price' : table === 'reviews' ? 'Review & rating' : 'Description'}</th><th scope="col">Status</th><th scope="col">Display order</th><th scope="col">Actions</th></tr></thead><tbody>{rows.map(row => <Fragment key={row.id}><tr><td><strong>{row.name || row.title}</strong>{table !== 'reviews' && <span>{row.id}</span>}</td><td>{table === 'staying_experiences' ? <><strong>₹{Number(row.price).toLocaleString('en-IN')}</strong><span>{row.price_unit}</span></> : table === 'reviews' ? <><p className="admin-content-excerpt">{row.text}</p><span>{row.rating != null ? `${row.rating} / 5` : 'Not rated'}</span></> : <p className="admin-content-excerpt">{row.description || 'No description'}</p>}</td><td><span className={`admin-status ${row.is_published ? 'is-paid' : ''}`}>{row.is_published ? 'Published' : 'Draft'}</span></td><td>{row.sort_order}</td><td><div className="flex gap-2"><button disabled={busy} className={button} aria-label={`Edit ${row.name || row.title}`} onClick={() => { setEditor({ row }); setMessage('') }}>Edit</button><button disabled={busy} className={`${button} text-red-700`} aria-label={`Delete ${row.name || row.title}`} onClick={() => setDeleting(row)}>Delete</button></div></td></tr>{deleting?.id === row.id && <tr><td colSpan={5}><p>Delete “{row.name || row.title}”? This cannot be undone.</p><div className="mt-3 flex gap-2"><button disabled={busy} className={`${button} bg-red-700 text-white hover:bg-red-800`} onClick={remove}>{busy ? 'Deleting…' : 'Confirm delete'}</button><button disabled={busy} className={button} onClick={() => setDeleting(null)}>Keep content</button></div></td></tr>}</Fragment>)}</tbody></table></div>}
     </>}
   </>
 }
 
-function AdminDashboard() {
-  const [section, setSection] = useState('bookings')
-  return <><nav aria-label="Admin workspace" className="mb-8 flex flex-wrap gap-3">{['bookings', 'content'].map(value => <button key={value} className={section === value ? primary : button} aria-current={section === value ? 'page' : undefined} onClick={() => {
-    if (section === 'content' && value !== section && !window.confirm('Leave content editing? Unsaved changes will be discarded.')) return
-    setSection(value)
-  }}>{value === 'bookings' ? 'Bookings' : 'Website content'}</button>)}</nav>{section === 'bookings' ? <AdminBookings /> : <ContentManager />}</>
+const navigation = [
+  { to: '/admin', label: 'Overview', icon: 'home', description: 'Your camp at a glance' },
+  { to: '/admin/bookings', label: 'Bookings', icon: 'calendar', description: 'Reservations, guests and payments' },
+  { to: '/admin/stays', label: 'Stays & packages', icon: 'campTent', description: 'Accommodation, pricing and inclusions' },
+  { to: '/admin/videos', label: 'Video gallery', icon: 'play', description: 'Stories from your campsite' },
+  { to: '/admin/reviews', label: 'Guest reviews', icon: 'chat', description: 'Guest feedback on your website' },
+]
+
+function AdminOverview() {
+  const [counts, setCounts] = useState(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    Promise.all(['bookings', 'staying_experiences', 'video_gallery', 'reviews'].map(table => supabase.from(table).select('id', { count: 'exact', head: true }))).then(results => {
+      if (!active) return
+      if (results.some(result => result.error)) setError('Some totals could not be loaded. Open the relevant section to retry.')
+      setCounts(results.map(result => result.error ? 'Unavailable' : result.count))
+    }).catch(() => { if (active) setError('Unable to load workspace totals.') })
+    return () => { active = false }
+  }, [])
+  return <section>
+    {error && <p role="alert" className="my-5 text-red-700">{error}</p>}
+    <div className="admin-stats">{['All booking attempts', 'Stay packages', 'Gallery videos', 'Guest reviews'].map((label, index) => <Link key={label} to={navigation[index + 1].to} className="admin-stat"><span>{label}</span><strong>{counts ? counts[index] : '…'}</strong><span>View details <Icon name="arrow" className="size-4" /></span></Link>)}</div>
+    <div className="admin-overview-grid"><section className="admin-panel"><p className="admin-kicker">YOUR WORKSPACE</p><h2>Keep the camp running smoothly</h2><div className="admin-shortcuts">{navigation.slice(2).map(item => <Link key={item.to} to={item.to}><span className="admin-icon-tile"><Icon name={item.icon} /></span><span><strong>{item.label}</strong><small>{item.description}</small></span><Icon name="arrow" /></Link>)}</div></section><section className="admin-panel"><p className="admin-kicker">BOOKING WORKFLOW</p><h2>From payment to arrival</h2><ol className="admin-workflow"><li><span>01</span><div><strong>Check the payment</strong><p>Review the verified payment status in Bookings.</p></div></li><li><span>02</span><div><strong>Confirm availability</strong><p>Check your camp capacity before confirming a reservation.</p></div></li><li><span>03</span><div><strong>Prepare for your guests</strong><p>Review guest requests and keep internal notes with the booking.</p></div></li></ol></section></div>
+  </section>
+}
+
+function AdminDashboard({ session, onLogout, busy }) {
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [bookingRefresh, setBookingRefresh] = useState(0)
+  const [bookingsLoading, setBookingsLoading] = useState(true)
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try { const saved = Number(localStorage.getItem('admin-sidebar-width')); return saved >= 200 && saved <= 400 ? saved : 256 } catch { return 256 }
+  })
+  function resizeSidebar(width) {
+    const next = Math.max(200, Math.min(400, width))
+    setSidebarWidth(next)
+    try { localStorage.setItem('admin-sidebar-width', String(next)) } catch { /* Storage may be unavailable. */ }
+  }
+  const current = pathname.startsWith('/admin/bookings/') ? { label: 'Booking details', description: 'Guest information, payment details and reservation management' } : navigation.find(item => item.to === pathname.replace(/\/+$/, ''))
+  return <div className={`admin-shell ${collapsed ? 'admin-collapsed' : ''}`} style={{ '--admin-sidebar-width': `${sidebarWidth}px` }}>
+    {open && <button className="admin-scrim" aria-label="Close navigation" onClick={() => setOpen(false)} />}
+    <aside id="admin-navigation" className={`admin-sidebar ${open ? 'is-open' : ''}`}><div className="admin-sidebar-brand-row"><button className="admin-sidebar-close" aria-label={collapsed && !open ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => { if (open) setOpen(false); else setCollapsed(value => !value) }}><Icon name={collapsed && !open ? 'chevronRight' : 'chevronLeft'} /></button>
+      <Link to="/admin" className="admin-brand" onClick={() => setOpen(false)}><img src={pawnaLogo} alt="Pawna Boating & Jungle River Camp" className="admin-brand-logo" /><small>CAMP MANAGEMENT</small></Link></div>
+      <p className="admin-nav-label">WORKSPACE</p><nav aria-label="Admin navigation">{navigation.map(item => <NavLink key={item.to} to={item.to} aria-label={item.label} title={item.label} end={item.to === '/admin'} onClick={() => setOpen(false)}><Icon name={item.icon} /><span>{item.label}</span><Icon name="arrow" className="size-4 admin-nav-arrow" /></NavLink>)}</nav>
+      <div className="admin-sidebar-bottom"><Link to="/" aria-label="View website" title="View website"><Icon name="compass" />View website<Icon name="arrow" className="size-4" /></Link><div className="admin-account"><span className="admin-avatar">{session.user.email?.charAt(0).toUpperCase() || 'A'}</span><div><strong>Administrator</strong><small>{session.user.email}</small></div></div><button disabled={busy} onClick={onLogout} aria-label="Sign out" title="Sign out"><Icon name="logout" />{busy ? 'Signing out…' : 'Sign out'}</button></div>
+      {!collapsed && <div className="admin-sidebar-resize" role="separator" tabIndex={0} aria-label="Sidebar width" aria-orientation="vertical" aria-valuemin={200} aria-valuemax={400} aria-valuenow={sidebarWidth} aria-valuetext={`${sidebarWidth} pixels`} title="Drag to resize. Use arrow keys when focused." onPointerDown={event => { if (event.button !== 0) return; event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId) }} onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) resizeSidebar(event.clientX) }} onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) }} onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); resizeSidebar(event.key === 'Home' ? 200 : event.key === 'End' ? 400 : sidebarWidth + (event.key === 'ArrowRight' ? 10 : -10)) } }} />}
+    </aside>
+    <div className="admin-workspace"><header className="admin-topbar"><div className="flex min-w-0 items-center gap-3"><button className="admin-menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="admin-navigation" onClick={() => setOpen(value => !value)}><Icon name={open ? 'close' : 'menu'} /></button><span>Camp management <span className="mx-2 text-slate-300">/</span> <strong>{current?.label || 'Page not found'}</strong></span></div><span className="admin-access"><Icon name="shield" className="size-4" />Admin workspace</span></header>
+    <main id="admin-main" className="admin-main"><div className="admin-page-heading"><div><h1>{current?.label || 'Page not found'}</h1>{pathname.replace(/\/+$/, '') !== '/admin' && <p>{current?.description || 'This admin page does not exist.'}</p>}</div><div className="flex flex-wrap items-center gap-3">{current?.to === '/admin/bookings' && <button className="admin-refresh-button" disabled={bookingsLoading} aria-busy={bookingsLoading} onClick={() => { setBookingsLoading(true); setBookingRefresh(value => value + 1) }}>{bookingsLoading ? 'Refreshing…' : 'Refresh bookings'}</button>}<span className="admin-date"><Icon name="calendar" className="size-5" />{new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</span></div></div><Routes><Route index element={<AdminOverview />} /><Route path="bookings/:bookingId" element={<AdminBookingDetails key={pathname} />} /><Route path="bookings" element={<AdminBookings refreshVersion={bookingRefresh} onLoadingChange={setBookingsLoading} />} /><Route path="stays" element={<ContentManager key="stays" table="staying_experiences" />} /><Route path="videos" element={<ContentManager key="videos" table="video_gallery" />} /><Route path="reviews" element={<ContentManager key="reviews" table="reviews" />} /><Route path="content" element={<Navigate to="../stays" replace />} /><Route path="*" element={<div className="admin-panel"><Link className="admin-action" to="/admin">Back to overview</Link></div>} /></Routes></main><footer className="admin-footer">Pawna River Camping <span>Camp administration · India Standard Time</span></footer></div>
+  </div>
 }
 
 export default function AdminPage() {
@@ -135,10 +179,11 @@ export default function AdminPage() {
     } catch (error) { setError(error.message) }
     finally { setBusy(false) }
   }
-  return <div className="min-h-screen bg-river-surface text-forest"><header className="border-b border-sand bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-8"><div><p className="text-xs font-semibold uppercase tracking-widest text-jungle">Pawna Boating & Jungle River Camp</p><h1 className="mt-1 font-display text-2xl sm:text-3xl">Camp admin</h1></div><div className="flex flex-wrap items-center gap-3"><Link to="/" className={button}>View website</Link>{session && <button className={button} disabled={busy} onClick={logout}>Sign out</button>}</div></div></header>
+  if (supabase && authReady && session && access.userId === userId && access.allowed) return <><a href="#admin-main" className="sr-only focus:not-sr-only">Skip to content</a>{error && <p role="alert" className="bg-red-50 p-4 text-red-700">{error}</p>}<AdminDashboard session={session} onLogout={logout} busy={busy} /></>
+  return <div className="admin-auth min-h-screen bg-river-surface text-forest"><header className="border-b border-sand bg-white"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-8"><div><p className="text-xs font-semibold uppercase tracking-widest text-jungle">Pawna Boating & Jungle River Camp</p><h1 className="mt-1 font-display text-2xl sm:text-3xl">Camp admin</h1></div><div className="flex flex-wrap items-center gap-3"><Link to="/" className={button}>View website</Link>{session && <button className={button} disabled={busy} onClick={logout}>Sign out</button>}</div></div></header>
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
       {error && <p role="alert" className="mb-5 text-red-700">{error}</p>}
       {!supabase ? <p>Configure the Supabase URL and publishable key to use the admin panel.</p> : !authReady ? <p role="status">Checking sign-in…</p> : !session ? <form onSubmit={login} className="mx-auto max-w-md rounded-2xl border border-sand bg-white p-6 sm:p-8"><h2 className="font-display text-2xl">Welcome back</h2><p className="mt-2 text-sm text-forest/70">Sign in with your approved admin account.</p><fieldset disabled={busy} className="mt-6 space-y-5"><label className="field-label">Email<input type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></label><label className="field-label">Password<input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></label><button className={`${primary} w-full`}>{busy ? 'Signing in…' : 'Sign in'}</button></fieldset></form>
-        : access.userId !== userId ? <p role="status">Checking admin access…</p> : !access.allowed ? <div className="rounded-xl border border-sand bg-white p-6"><h2 className="text-xl font-semibold">Admin access required</h2><p className="mt-3">Your account is signed in but does not have access to this panel. Ask the project owner to approve your account.</p>{access.error && <p role="alert" className="mt-3 text-red-700">Access check failed. Ensure the admin migration has been applied, then reload.</p>}</div> : <AdminDashboard key={userId} />}
+        : access.userId !== userId ? <p role="status">Checking admin access…</p> : !access.allowed ? <div className="rounded-xl border border-sand bg-white p-6"><h2 className="text-xl font-semibold">Admin access required</h2><p className="mt-3">Your account is signed in but does not have access to this panel. Ask the project owner to approve your account.</p>{access.error && <p role="alert" className="mt-3 text-red-700">Access check failed. Ensure the admin migration has been applied, then reload.</p>}</div> : <p role="status">Opening workspace…</p>}
     </main></div>
 }

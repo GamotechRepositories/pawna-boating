@@ -14,6 +14,6 @@ export default function App() {
     window.scrollTo(0, 0)
     document.title = `${getRoute(path).title} | Pawna Boating & Jungle River Camp`
   }, [path])
-  if (path === "/admin") return <Suspense fallback={<p role="status" className="p-8">Loading admin…</p>}><AppRoutes path={path} /></Suspense>
+  if (path === "/admin" || path.startsWith("/admin/")) return <Suspense fallback={<p role="status" className="p-8">Loading admin…</p>}><AppRoutes path="/admin" /></Suspense>
   return <MotionConfig reducedMotion="user"><Layout path={path}><AppRoutes path={path} /></Layout></MotionConfig>
 }
