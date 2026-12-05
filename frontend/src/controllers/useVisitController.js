@@ -13,7 +13,7 @@ function paymentMessage(result) {
   if (['refunded', 'partially_refunded'].includes(result.payment_status)) return 'A refund has been recorded for this payment. Contact the camp for booking details.'
   if (result.payment_status === 'setup_failed') return 'Payment setup did not finish. Contact the camp with your reference before making a new booking.'
   if (result.payment_status === 'failed') return 'The payment attempt failed. You can retry payment for the same booking.'
-  return 'Payment is not yet confirmed. If money was debited, use Check payment status before trying again.'
+  return 'Payment is not yet confirmed. If money was debited, please contact the camp with your booking reference before trying again.'
 }
 export default function useVisitController() {
   const { data: stays } = useContent('staying_experiences')
@@ -44,7 +44,7 @@ export default function useVisitController() {
     let current
     try {
       const fingerprint = await bookingFingerprint(values)
-      if (attempt && attempt.fingerprint !== fingerprint && !window.confirm('You have an earlier booking attempt. If you already paid, check its payment status before starting another booking. Start a new booking?')) return
+      if (attempt && attempt.fingerprint !== fingerprint && !window.confirm('You have an earlier booking attempt. If you already paid, please contact the camp with your reference before starting another booking. Start a new booking?')) return
       current = attempt?.fingerprint === fingerprint ? attempt : { ...newBookingAttempt(), fingerprint }
       remember(current)
       const order = await bookingRequest('create', { ...values, ...current })
@@ -52,24 +52,17 @@ export default function useVisitController() {
       if (['paid', 'refunded', 'partially_refunded'].includes(order.payment_status)) { record(order, current); return }
       setPhase('Complete payment in Razorpay…')
       const response = await launchCheckout(order, values)
-      if (!response) { setMessage('Checkout closed. Your booking is saved as awaiting payment. If money was debited, check payment status before retrying.'); return }
+      if (!response) { setMessage('Checkout closed. Your booking is saved as awaiting payment. If money was debited, please contact the camp with your booking reference before retrying.'); return }
       setPhase('Verifying payment…')
       record(await bookingRequest('verify', { ...current, ...response }), current)
     } catch (error) {
-      setMessage(`${error.message || 'Booking could not be completed.'} If you paid, use Check payment status before retrying.${current ? ` Reference: ${current.booking_id}` : ''}`)
+      setMessage(`${error.message || 'Booking could not be completed.'} If you paid, please contact the camp before retrying.${current ? ` Reference: ${current.booking_id}` : ''}`)
     } finally { setBusy(false); setPhase('') }
-  }
-  async function checkPayment() {
-    if (!attempt || busy) return
-    setBusy(true); setPhase('Checking payment…'); setMessage('')
-    try { record(await bookingRequest('status', attempt), attempt) }
-    catch (error) { setMessage(`${error.message} Please contact the camp if you were charged.`) }
-    finally { setBusy(false); setPhase('') }
   }
   function startNew() {
     if (!window.confirm('Start a new booking? Keep your earlier booking reference if you paid.')) return
     setAttempt(null); setReceipt(null); setMessage('')
     try { sessionStorage.removeItem(storageKey) } catch { /* Optional browser storage. */ }
   }
-  return { values, message, busy, phase, receipt, attempt, update, submit, checkPayment, startNew }
+  return { values, message, busy, phase, receipt, attempt, update, submit, startNew }
 }
