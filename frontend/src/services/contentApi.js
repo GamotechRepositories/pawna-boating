@@ -3,11 +3,12 @@ const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
 export const contentApiConfigured = Boolean(projectUrl && publishableKey)
 
 // Resolve the seeded /media paths through Vite's existing bundled assets.
-const assets = import.meta.glob(['../assets/{tents-comp,container-rooms-comp,Villa-comp,glamping-tents-comp,home}.png', '../assets/fun-cover.jpg', '../assets/{promotional,FunV,LakeV,MixV,PlayV,PoolV,newPool}.mp4'], { eager: true, query: '?url', import: 'default' })
+const assets = import.meta.glob(['../assets/{tents-comp,container-rooms-comp,Villa-comp,glamping-tents-comp,home,fun-cover}.webp', '../assets/{promotional,FunV,LakeV,MixV,PlayV,PoolV,newPool}.mp4'], { eager: true, query: '?url', import: 'default' })
 export function mediaUrl(value) {
   if (!value) return undefined
   if (value.startsWith('/media/')) {
-    return assets[`../assets/${value.slice('/media/'.length)}`] || value
+    const file = value.slice('/media/'.length)
+    return assets[`../assets/${file}`] || assets[`../assets/${file.replace(/\.(png|jpe?g)$/i, '.webp')}`] || value
   }
   // Only accept website paths or HTTP media URLs from editable content.
   return /^(https?:\/\/|\/(?!\/))/.test(value) ? value : undefined

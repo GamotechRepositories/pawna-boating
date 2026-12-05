@@ -1,12 +1,12 @@
 import promotionalVideo from '../assets/promotional.mp4'
 import funVideo from '../assets/FunV.mp4'
-import funCover from '../assets/fun-cover.jpg'
+import funCover from '../assets/fun-cover.webp'
 import lakeVideo from '../assets/LakeV.mp4'
 import getawayVideo from '../assets/MixV.mp4'
 import playVideo from '../assets/PlayV.mp4'
 import poolVideo from '../assets/PoolV.mp4'
 import newPoolVideo from '../assets/newPool.mp4'
-import getawayPoster from '../assets/home.png'
+import getawayPoster from '../assets/home.webp'
 
 export const getawayVideos = [
   {

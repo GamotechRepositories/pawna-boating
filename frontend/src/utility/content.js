@@ -1,7 +1,7 @@
-import glampingImage from '../assets/glamping-tents-comp.png'
-import villaImage from '../assets/Villa-comp.png'
-import tentsImage from '../assets/tents-comp.png'
-import containerImage from '../assets/container-rooms-comp.png'
+import glampingImage from '../assets/glamping-tents-comp.webp'
+import villaImage from '../assets/Villa-comp.webp'
+import tentsImage from '../assets/tents-comp.webp'
+import containerImage from '../assets/container-rooms-comp.webp'
 
 export const brand = 'Pawna Boating & Jungle River Camp'
 export const bookingPhones = ['8282841919', '9975212123']

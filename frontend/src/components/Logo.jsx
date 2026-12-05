@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import pawnaLogo from '../assets/pawnaLogo-Photoroom.png'
+import pawnaLogo from '../assets/pawnaLogo-Photoroom.webp'
 
 export default function Logo({ footer = false }) {
   return (

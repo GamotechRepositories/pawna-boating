@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Icon from '../components/Icon'
-import pawnaLogo from '../assets/pawnaLogo-Photoroom.png'
+import pawnaLogo from '../assets/pawnaLogo-Photoroom.webp'
 import './admin.css'
 import AdminBookings from '../components/AdminBookings'
 import AdminBookingDetails from './AdminBookingDetails'

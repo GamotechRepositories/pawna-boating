@@ -5,7 +5,7 @@ import poolVideo from '../assets/PoolV.mp4'
 import newPoolVideo from '../assets/newPool.mp4'
 import playVideo from '../assets/PlayV.mp4'
 import funVideo from '../assets/FunV.mp4'
-import poster from '../assets/home.png'
+import poster from '../assets/home.webp'
 
 export default function ExperienceCard({ activity, active = false, videoActivity = activity }) {
   const reducedMotion = useReducedMotion()

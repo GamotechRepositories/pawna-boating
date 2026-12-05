@@ -1,9 +1,9 @@
-import thrower from '../assets/disc-Photoroom (1).png'
-import catcher from '../assets/disc-2-Photoroom (1).png'
-import cricketer from '../assets/cricket-Photoroom (1).png'
-import badmintonPlayer from '../assets/badminton-Photoroom (1).png'
-import archer from '../assets/archary-Photoroom (1).png'
-import landscape from '../assets/home.png'
+import thrower from '../assets/disc-Photoroom (1).webp'
+import catcher from '../assets/disc-2-Photoroom (1).webp'
+import cricketer from '../assets/cricket-Photoroom (1).webp'
+import badmintonPlayer from '../assets/badminton-Photoroom (1).webp'
+import archer from '../assets/archary-Photoroom (1).webp'
+import landscape from '../assets/home.webp'
 import Icon from './Icon'
 
 const games = [
