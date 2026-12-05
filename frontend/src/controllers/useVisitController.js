@@ -4,12 +4,15 @@ import { useContent } from './useContent'
 import { bookingRequest, launchCheckout, newBookingAttempt, bookingFingerprint } from '../services/bookingApi'
 
 const storageKey = 'pawna-booking-attempt'
+function initialValues() {
+  return { name: '', phone: '', email: '', date: '', guests: '2', stay: new URLSearchParams(window.location.search).get('stay') || 'camping', notes: '' }
+}
 function restoreAttempt() {
   try { return JSON.parse(sessionStorage.getItem(storageKey)) || null } catch { return null }
 }
 function paymentMessage(result) {
   if (result.booking_status === 'cancelled') return `Booking ${result.booking_id} is cancelled. Payment status: ${result.payment_status.replaceAll('_', ' ')}. Contact the camp about any refund.`
-  if (result.payment_status === 'paid') return `Payment received. Your booking reference is ${result.booking_id}. The camp will confirm availability and your booking separately.`
+  if (result.payment_status === 'paid') return `Payment successful! Your booking reference is ${result.booking_id}. The camp will confirm availability and your booking separately.`
   if (['refunded', 'partially_refunded'].includes(result.payment_status)) return 'A refund has been recorded for this payment. Contact the camp for booking details.'
   if (result.payment_status === 'setup_failed') return 'Payment setup did not finish. Contact the camp with your reference before making a new booking.'
   if (result.payment_status === 'failed') return 'The payment attempt failed. You can retry payment for the same booking.'
@@ -17,9 +20,8 @@ function paymentMessage(result) {
 }
 export default function useVisitController() {
   const { data: stays } = useContent('staying_experiences')
-  const [values, setValues] = useState(() => ({ name: '', phone: '', email: '', date: '', guests: '2', stay: new URLSearchParams(window.location.search).get('stay') || 'camping', notes: '' }))
+  const [values, setValues] = useState(initialValues)
   const [attempt, setAttempt] = useState(restoreAttempt)
-  const [receipt, setReceipt] = useState(() => restoreAttempt()?.summary || null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState('')
@@ -27,8 +29,20 @@ export default function useVisitController() {
     setAttempt(next)
     try { sessionStorage.setItem(storageKey, JSON.stringify(next)) } catch { /* Checkout still works without session storage. */ }
   }
+  function clearAttempt() {
+    setAttempt(null)
+    try { sessionStorage.removeItem(storageKey) } catch { /* Optional browser storage. */ }
+  }
   function record(result, current) {
-    setReceipt(result); remember({ ...current, summary: result }); setMessage(paymentMessage(result))
+    const text = paymentMessage(result)
+    setMessage(text)
+    if (result.payment_status === 'paid') {
+      clearAttempt()
+      setValues(initialValues())
+      setTimeout(() => window.alert(text), 0)
+      return
+    }
+    remember({ ...current, summary: result })
   }
   function update(event) {
     setValues(previous => ({ ...previous, [event.target.name]: event.target.value }))
@@ -48,7 +62,7 @@ export default function useVisitController() {
       current = attempt?.fingerprint === fingerprint ? attempt : { ...newBookingAttempt(), fingerprint }
       remember(current)
       const order = await bookingRequest('create', { ...values, ...current })
-      setReceipt(order); remember({ ...current, summary: order })
+      remember({ ...current, summary: order })
       if (['paid', 'refunded', 'partially_refunded'].includes(order.payment_status)) { record(order, current); return }
       setPhase('Complete payment in Razorpay…')
       const response = await launchCheckout(order, values)
@@ -59,10 +73,5 @@ export default function useVisitController() {
       setMessage(`${error.message || 'Booking could not be completed.'} If you paid, please contact the camp before retrying.${current ? ` Reference: ${current.booking_id}` : ''}`)
     } finally { setBusy(false); setPhase('') }
   }
-  function startNew() {
-    if (!window.confirm('Start a new booking? Keep your earlier booking reference if you paid.')) return
-    setAttempt(null); setReceipt(null); setMessage('')
-    try { sessionStorage.removeItem(storageKey) } catch { /* Optional browser storage. */ }
-  }
-  return { values, message, busy, phase, receipt, attempt, update, submit, startNew }
+  return { values, message, busy, phase, update, submit }
 }
