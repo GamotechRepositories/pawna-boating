@@ -835,12 +835,13 @@
   .pkg-amenity-group-head h3 {
     margin: 0;
     flex-shrink: 0;
-    font-family: var(--font-sans);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: #2C6B6F;
+    font-family: var(--font-display);
+    font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: #0d3b2e;
   }
   .pkg-amenity-rule {
     height: 1px;
