@@ -16,17 +16,19 @@ export default function StayDetailsPage() {
 
   if (staysLoading) {
     return (
-      <section className="page-width pb-16 pt-6 md:pb-24" aria-busy="true">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] lg:gap-14">
-          <div className="aspect-[5/4] w-full rounded-2xl bg-[#ebe5d9]" />
-          <div className="space-y-4 pt-2">
-            <div className="h-10 w-3/4 rounded-lg bg-[#ebe5d9]" />
-            <div className="h-4 w-full rounded bg-[#ebe5d9]" />
-            <div className="h-4 w-5/6 rounded bg-[#ebe5d9]" />
-            <div className="mt-6 h-16 w-full rounded-lg bg-[#ebe5d9]" />
+      <div className="pkg-page">
+        <section className="page-width pb-16 pt-6 md:pb-24" aria-busy="true">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] lg:gap-14">
+            <div className="aspect-[5/4] w-full rounded-2xl bg-[#efe0ca]" />
+            <div className="space-y-4 pt-2">
+              <div className="h-10 w-3/4 rounded-lg bg-[#efe0ca]" />
+              <div className="h-4 w-full rounded bg-[#efe0ca]" />
+              <div className="h-4 w-5/6 rounded bg-[#efe0ca]" />
+              <div className="mt-6 h-16 w-full rounded-lg bg-[#efe0ca]" />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     )
   }
   if (staysError) return <p role="status" className="page-width py-12">{staysError}</p>
@@ -36,36 +38,38 @@ export default function StayDetailsPage() {
   const otherStays = stays.filter(item => item.id !== stay.id)
 
   return (
-    <section className="page-width pb-16 pt-4 md:pb-24 md:pt-8">
-      <StayHero key={stay.id} stay={stay} images={images} />
+    <div className="pkg-page">
+      <section className="page-width pb-16 pt-6 md:pb-24 md:pt-10">
+        <StayHero key={stay.id} stay={stay} images={images} />
 
-      <CampDetails stay={stay} />
+        <CampDetails stay={stay} />
 
-      {otherStays.length > 0 && (
-        <Reveal delay={0.05}>
-          <section className="pkg-section mt-16 md:mt-24" aria-labelledby="other-stays-heading">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="pkg-eyebrow">Continue exploring</p>
-                <h2 id="other-stays-heading" className="pkg-section-title mt-3">
-                  Other stays at Pawna
-                </h2>
+        {otherStays.length > 0 && (
+          <Reveal delay={0.05}>
+            <section className="pkg-section mt-16 md:mt-24" aria-labelledby="other-stays-heading">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="pkg-eyebrow">Continue exploring</p>
+                  <h2 id="other-stays-heading" className="pkg-section-title mt-3">
+                    Other stays at Pawna
+                  </h2>
+                </div>
               </div>
-            </div>
-            <div className="mt-8 flex items-start gap-4 overflow-x-auto py-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>div]:min-w-0 [&>div]:flex-none [&>div]:basis-[calc((100%_-_1rem)/1.2)] [&>div]:snap-start sm:grid sm:grid-cols-2 sm:gap-8 sm:overflow-visible lg:grid-cols-3">
-              {otherStays.map((item, index) => (
-                <StayCard
-                  carousel
-                  key={item.id}
-                  stay={item}
-                  index={index}
-                  title={item.id === 'villa' ? 'Villa Stay' : item.name}
-                />
-              ))}
-            </div>
-          </section>
-        </Reveal>
-      )}
-    </section>
+              <div className="mt-8 flex items-start gap-4 overflow-x-auto py-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>div]:min-w-0 [&>div]:flex-none [&>div]:basis-[calc((100%_-_1rem)/1.2)] [&>div]:snap-start sm:grid sm:grid-cols-2 sm:gap-8 sm:overflow-visible lg:grid-cols-3">
+                {otherStays.map((item, index) => (
+                  <StayCard
+                    carousel
+                    key={item.id}
+                    stay={item}
+                    index={index}
+                    title={item.id === 'villa' ? 'Villa Stay' : item.name}
+                  />
+                ))}
+              </div>
+            </section>
+          </Reveal>
+        )}
+      </section>
+    </div>
   )
 }

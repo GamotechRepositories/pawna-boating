@@ -18,6 +18,7 @@ export const routes = {
   '/stays/:stayId': { component: StayDetailsPage, title: 'Stay Details' },
   '/stays': { component: StaysPage, title: 'Our Stays' },
   '/experiences': { component: ExperiencesPage, title: 'Experiences' },
+  '/experience': { component: ExperiencesPage, title: 'Experiences' },
   '/video-gallery': { component: VideoGalleryPage, title: 'Video Gallery' },
   '/reviews': { component: ReviewsPage, title: 'Reviews' },
   '/plan-your-visit': { component: VisitPage, title: 'Plan Your Visit' },

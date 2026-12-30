@@ -98,7 +98,7 @@ export default function PackageOverview({ stay }) {
           )}
 
           {accommodation && (
-            <p className="mt-4 text-sm font-medium text-[#2C6B6F]">{accommodation}</p>
+            <p className="mt-4 text-sm font-medium text-[#3B666B]">{accommodation}</p>
           )}
 
           <p className="mt-4 max-w-[42ch] text-[15px] leading-[1.78] text-[#324036]">

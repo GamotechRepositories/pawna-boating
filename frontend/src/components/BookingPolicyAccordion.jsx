@@ -112,7 +112,7 @@ export default function BookingPolicyAccordion({ stay, policies, phones = bookin
                   <span className="pkg-accordion-chevron" aria-hidden="true">
                     <Icon name="chevronDown" className="size-4" />
                   </span>
-                  <Icon name={item.icon} className="size-[18px] shrink-0 text-[#2C6B6F]" />
+                  <Icon name={item.icon} className="size-[18px] shrink-0 text-[#3B666B]" />
                   <span className="pkg-accordion-title">{item.title}</span>
                   {item.highlight && <span className="pkg-policy-note">{item.highlight}</span>}
                 </summary>
@@ -126,7 +126,7 @@ export default function BookingPolicyAccordion({ stay, policies, phones = bookin
 
         <aside className="pkg-concierge-panel min-w-0" aria-labelledby="concierge-heading">
           <p className="pkg-eyebrow">Direct assistance</p>
-          <h3 id="concierge-heading" className="mt-3 font-display text-2xl leading-snug text-[#261910]">
+          <h3 id="concierge-heading" className="mt-3 font-display text-2xl leading-snug text-[#332016]">
             Bookings &amp; enquiries
           </h3>
           <p className="mt-3 text-sm leading-6 text-[#344339]">
@@ -137,7 +137,7 @@ export default function BookingPolicyAccordion({ stay, policies, phones = bookin
             {phones.map(number => (
               <div key={number} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
                 <a className="pkg-contact-phone" href={`tel:+91${number}`}>
-                  <Icon name="phone" className="size-4 text-[#087F5B]" />
+                  <Icon name="phone" className="size-4 text-[#18392B]" />
                   <span className="tabular-nums">{number}</span>
                 </a>
                 <a
@@ -154,7 +154,7 @@ export default function BookingPolicyAccordion({ stay, policies, phones = bookin
           </div>
 
           <p className="mt-5 flex items-center gap-2 text-xs text-[#4b5950]">
-            <Icon name="location" className="size-4 shrink-0 text-[#2C6B6F]" />
+            <Icon name="location" className="size-4 shrink-0 text-[#3B666B]" />
             <span>Yelse, Pawna · Open daily for overnight stays</span>
           </p>
         </aside>

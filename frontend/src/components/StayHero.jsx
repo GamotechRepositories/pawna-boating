@@ -73,11 +73,11 @@ export default function StayHero({ stay, images }) {
               </div>
             )}
             <div className="pkg-meta-item">
-              <dt><Icon name="login" className="size-3.5 text-[#2C6B6F]" />Check-in</dt>
+              <dt><Icon name="login" className="size-3.5 text-[#3B666B]" />Check-in</dt>
               <dd>4:00 pm onwards</dd>
             </div>
             <div className="pkg-meta-item">
-              <dt><Icon name="logout" className="size-3.5 text-[#2C6B6F]" />Check-out</dt>
+              <dt><Icon name="logout" className="size-3.5 text-[#3B666B]" />Check-out</dt>
               <dd>11:00 am</dd>
             </div>
           </dl>

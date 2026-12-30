@@ -210,7 +210,7 @@ export default function StayScheduleTimeline({ stay, schedule }) {
                   <span className="pkg-timeline-body">
                     <span className="pkg-timeline-row">
                       <span className="pkg-timeline-activity">
-                        <Icon name={item.icon} className="size-4 shrink-0 text-[#2C6B6F]" />
+                        <Icon name={item.icon} className="size-4 shrink-0 text-[#3B666B]" />
                         <span>{item.label}</span>
                       </span>
                       {item.time && <span className="pkg-timeline-time">{item.time}</span>}
