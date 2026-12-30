@@ -18,6 +18,9 @@ Get a **Test Mode** Key ID and Key Secret from your Razorpay dashboard. Choose a
 - `RAZORPAY_KEY_SECRET`: the corresponding secret.
 - `RAZORPAY_WEBHOOK_SECRET`: the separate webhook secret you chose.
 - `APP_ORIGINS`: comma-separated website origins, e.g. `http://localhost:5173,http://127.0.0.1:5173,https://yourdomain.com`. Use the actual local port and production domain, without trailing slashes.
+- `RESEND_API_KEY`: your Resend API key (`re_...`) for sending booking confirmation emails after payment is captured.
+- `RESEND_FROM_EMAIL` *(optional)*: verified sender address, e.g. `Pawna Boating & Jungle River Camp <bookings@yourdomain.com>`. Defaults to `Pawna Boating & Jungle River Camp <onboarding@resend.dev>` for initial Resend testing.
+- `RESEND_REPLY_TO` *(optional)*: camp email address for guest replies.
 
 Hosted Supabase functions automatically receive `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The service-role key is used only on the server.
 

@@ -74,7 +74,11 @@ export function publicBooking(booking) {
 
 
 function checked(result) {
-  if (result.error) throw new Error(`Database operation failed (${result.error.code || 'unknown'}).`)
+  if (result.error) {
+    const error = new Error(`Database operation failed (${result.error.code || 'unknown'}).`)
+    error.code = result.error.code
+    throw error
+  }
   return result.data
 }
 export function makeStore(db) {
@@ -94,6 +98,146 @@ export function makeStore(db) {
     async attachOrder(id, orderId) { checked(await db.from('bookings').update({ razorpay_order_id: orderId }).eq('id', id)) },
     async setupFailed(id) { checked(await db.from('bookings').update({ payment_status: 'setup_failed' }).eq('id', id).is('razorpay_order_id', null)) },
     async apply(args) { checked(await db.rpc('apply_booking_payment', args)) },
+    async claimConfirmationEmail(id) {
+      const result = await db.from('bookings').update({ confirmation_email_sent_at: new Date().toISOString() }).eq('id', id).eq('payment_status', 'paid').is('confirmation_email_sent_at', null).select('id')
+      checked(result)
+      return Boolean(result.data?.length)
+    },
+    async releaseConfirmationEmail(id) {
+      checked(await db.from('bookings').update({ confirmation_email_sent_at: null }).eq('id', id))
+    },
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+function formatBookingDate(isoDate) {
+  const parsed = new Date(`${isoDate}T00:00:00Z`)
+  if (!Number.isFinite(parsed.getTime())) return String(isoDate || '')
+  return new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(parsed)
+}
+function formatINRPaise(paise) {
+  const amount = Number(paise || 0) / 100
+  return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`
+}
+export function buildBookingEmail(booking) {
+  const guestName = String(booking.guest_name || 'Guest').trim()
+  const stayName = String(booking.stay_name || 'Pawna Stay').trim()
+  const visitDate = formatBookingDate(booking.visit_date)
+  const amount = formatINRPaise(booking.amount_paid_paise || booking.total_amount_paise)
+  const packageLabel = `${booking.billable_units} ${booking.price_unit === 'per couple' ? (booking.billable_units === 1 ? 'couple package' : 'couple packages') : (booking.billable_units === 1 ? 'person package' : 'person packages')}`
+  const notes = String(booking.notes || '').trim()
+  const subject = `Booking Confirmed: ${stayName} on ${visitDate} — Pawna Boating & Jungle River Camp`
+  const notesRow = notes
+    ? `<tr><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#5C6B5C;font-size:13px;vertical-align:top;">Guest notes</td><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#202820;font-size:14px;text-align:right;">${escapeHtml(notes)}</td></tr>`
+    : ''
+  const paymentIdRow = booking.razorpay_payment_id
+    ? `<tr><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#5C6B5C;font-size:13px;">Payment ID</td><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#202820;font-size:13px;font-family:monospace;text-align:right;">${escapeHtml(booking.razorpay_payment_id)}</td></tr>`
+    : ''
+  const html = `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background-color:#FFFDF7;font-family:'Trebuchet MS',Arial,sans-serif;color:#202820;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FFFDF7;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #E7E2D8;border-radius:16px;overflow:hidden;">
+        <tr>
+          <td style="background-color:#087F5B;padding:28px 28px 24px;color:#FFFFFF;">
+            <span style="display:inline-block;background-color:#F8C454;color:#202820;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:5px 10px;border-radius:999px;">Payment Received</span>
+            <h1 style="margin:14px 0 6px;font-family:Georgia,'Palatino Linotype',serif;font-size:26px;line-height:1.25;font-weight:700;color:#FFFFFF;">Your Pawna escape is booked!</h1>
+            <p style="margin:0;font-size:14px;line-height:1.5;color:#E5F8FC;">Pawna Boating &amp; Jungle River Camp · Yelse, Pawna</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:28px;">
+            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">Hi <strong>${escapeHtml(guestName)}</strong>,</p>
+            <p style="margin:0 0 22px;font-size:14px;line-height:1.65;color:#3B463B;">Thank you for booking with us! We have received your full payment. Keep your booking reference below handy — our camp team will reach out to confirm your arrival details.</p>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #E7E2D8;border-radius:12px;padding:4px 18px;background-color:#FFFDF7;">
+              <tr><td style="padding:12px 0;color:#5C6B5C;font-size:13px;">Booking reference</td><td style="padding:12px 0;color:#202820;font-size:13px;font-family:monospace;font-weight:700;text-align:right;word-break:break-all;">${escapeHtml(booking.id)}</td></tr>
+              <tr><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#5C6B5C;font-size:13px;">Stay experience</td><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#4B2E1F;font-size:14px;font-weight:700;text-align:right;">${escapeHtml(stayName)}</td></tr>
+              <tr><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#5C6B5C;font-size:13px;">Visit date</td><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#202820;font-size:14px;font-weight:600;text-align:right;">${escapeHtml(visitDate)}</td></tr>
+              <tr><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#5C6B5C;font-size:13px;">Guests &amp; package</td><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#202820;font-size:14px;text-align:right;">${escapeHtml(booking.guests)} guest${Number(booking.guests) === 1 ? '' : 's'} (${escapeHtml(packageLabel)})</td></tr>
+              <tr><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#5C6B5C;font-size:13px;">Amount paid</td><td style="padding:10px 0;border-top:1px solid #E7E2D8;color:#087F5B;font-size:16px;font-weight:700;text-align:right;">${escapeHtml(amount)}</td></tr>
+              ${paymentIdRow}
+              ${notesRow}
+            </table>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:22px;background-color:#E5F8FC;border-radius:12px;">
+              <tr>
+                <td style="padding:18px 20px;">
+                  <p style="margin:0 0 8px;font-family:Georgia,'Palatino Linotype',serif;font-size:16px;font-weight:700;color:#4B2E1F;">Before you head out</p>
+                  <p style="margin:0 0 6px;font-size:13px;line-height:1.6;color:#202820;"><strong>Check-in:</strong> 4:00 PM onwards &nbsp;·&nbsp; <strong>Check-out:</strong> 11:00 AM</p>
+                  <p style="margin:0 0 6px;font-size:13px;line-height:1.6;color:#202820;"><strong>Location:</strong> Yelse, Pawna</p>
+                  <p style="margin:0;font-size:13px;line-height:1.6;color:#202820;"><strong>Included:</strong> Welcome snacks &amp; tea, limited BBQ, unlimited dinner, breakfast with tea, bonfire, swimming pool, and camp games.</p>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:22px 0 0;font-size:13px;line-height:1.6;color:#5C6B5C;">Questions or special requests? Call or WhatsApp us at <strong style="color:#202820;">8282841919</strong> or <strong style="color:#202820;">9975212123</strong> and mention your booking reference.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="background-color:#202820;padding:18px 28px;text-align:center;color:#E7E2D8;font-size:12px;line-height:1.6;">
+            Pawna Boating &amp; Jungle River Camp · Yelse, Pawna<br>
+            We look forward to welcoming you outdoors.
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`
+  const text = [
+    `Hi ${guestName},`,
+    '',
+    'Thank you for booking with Pawna Boating & Jungle River Camp! We have received your full payment.',
+    '',
+    `Booking reference: ${booking.id}`,
+    `Stay experience: ${stayName}`,
+    `Visit date: ${visitDate}`,
+    `Guests & package: ${booking.guests} guest${Number(booking.guests) === 1 ? '' : 's'} (${packageLabel})`,
+    `Amount paid: ${amount}`,
+    ...(booking.razorpay_payment_id ? [`Payment ID: ${booking.razorpay_payment_id}`] : []),
+    ...(notes ? [`Guest notes: ${notes}`] : []),
+    '',
+    'Check-in: 4:00 PM onwards | Check-out: 11:00 AM',
+    'Location: Yelse, Pawna',
+    'Included: Welcome snacks & tea, limited BBQ, unlimited dinner, breakfast with tea, bonfire, swimming pool, and camp games.',
+    '',
+    'For questions or arrival coordination, call or WhatsApp 8282841919 or 9975212123 with your booking reference.',
+  ].join('\n')
+  return { subject, html, text }
+}
+export function makeMailer({ apiKey, from, replyTo = '', fetcher = fetch }) {
+  if (!apiKey) return null
+  return async booking => {
+    const { subject, html, text } = buildBookingEmail(booking)
+    const response = await fetcher('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': `booking-confirmation-${booking.id}`,
+      },
+      body: JSON.stringify({
+        from,
+        to: [booking.email],
+        subject,
+        html,
+        text,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      }),
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '')
+      throw new Error(`Resend API error (${response.status}): ${detail.slice(0, 200)}`)
+    }
+    return response.json()
   }
 }
 
@@ -114,16 +258,43 @@ export function makeRazorpay({ keyId, keySecret, baseUrl = 'https://api.razorpay
   }
 }
 
-export function makeBookingService({ store, razorpay, keyId, keySecret, webhookSecret }) {
+export function makeBookingService({ store, razorpay, keyId, keySecret, webhookSecret, mailer = null }) {
   async function owned(input) {
     const { id, token } = credentials(input)
     const booking = await store.find(id)
     if (!booking || booking.access_token_hash !== await hashToken(token)) throw new BookingError('Booking not found.', 404)
     return booking
   }
+  async function sendConfirmationIfNeeded(previous, updated) {
+    if (!mailer || updated?.payment_status !== 'paid' || !updated.email) return
+    let claimed = false
+    let usedFallback = false
+    try {
+      claimed = await store.claimConfirmationEmail(updated.id)
+    } catch (error) {
+      if (error?.code === '42703') {
+        usedFallback = true
+        claimed = previous.payment_status !== 'paid'
+      } else {
+        console.error('Confirmation email claim failed:', error instanceof Error ? error.message : 'unknown')
+        return
+      }
+    }
+    if (!claimed) return
+    try {
+      await mailer(updated)
+    } catch (error) {
+      console.error('Confirmation email failed:', error instanceof Error ? error.message : 'unknown')
+      if (!usedFallback) {
+        try { await store.releaseConfirmationEmail(updated.id) } catch { /* Best effort retry unlock. */ }
+      }
+    }
+  }
   async function reconcile(booking, payment) {
     await store.apply(paymentUpdate(booking, payment))
-    return store.find(booking.id)
+    const updated = await store.find(booking.id)
+    await sendConfirmationIfNeeded(booking, updated)
+    return updated
   }
   function checkout(booking) { return { ...publicBooking(booking), key_id: keyId } }
   async function create(input) {
@@ -202,9 +373,13 @@ export function service(webhook = false) {
   const db = createClient(secret('SUPABASE_URL'), secret('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } })
   const keyId = secret('RAZORPAY_KEY_ID')
   const keySecret = secret('RAZORPAY_KEY_SECRET')
+  const resendKey = Deno.env.get('RESEND_API_KEY') || ''
+  const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') || 'Pawna Boating & Jungle River Camp <onboarding@resend.dev>'
+  const resendReplyTo = Deno.env.get('RESEND_REPLY_TO') || ''
   return makeBookingService({
     store: makeStore(db), razorpay: makeRazorpay({ keyId, keySecret }), keyId, keySecret,
     webhookSecret: webhook ? secret('RAZORPAY_WEBHOOK_SECRET') : '',
+    mailer: makeMailer({ apiKey: resendKey, from: resendFrom, replyTo: resendReplyTo }),
   })
 }
 
