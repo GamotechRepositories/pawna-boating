@@ -29,13 +29,17 @@ export function validateGuest(input, now = new Date()) {
   if (!/^[a-z0-9-]+$/.test(String(input.stay || ''))) throw new BookingError('Choose an available stay.')
   return { guest_name: name, email, phone, visit_date: date, guests, notes }
 }
-export function quoteStay(stay, guests) {
-  if (!stay?.is_published || !['per person', 'per couple'].includes(stay.price_unit)) throw new BookingError('This stay is not available for booking.')
-  const unit = Math.round(Number(stay.price) * 100)
-  const units = stay.price_unit === 'per couple' ? Math.ceil(guests / 2) : guests
+export function quoteStay(stay, guests, requestedUnit) {
+  const priceUnit = requestedUnit ?? stay?.price_unit
+  if (!stay?.is_published || !['per person', 'per couple'].includes(priceUnit)) throw new BookingError('This stay is not available for booking.')
+  const rawPrice = priceUnit === 'per couple'
+    ? (stay.price_per_couple ?? (stay.price_unit === 'per couple' ? stay.price : Number(stay.price) * 2))
+    : (stay.price_per_person ?? (stay.price_unit === 'per person' ? stay.price : Number(stay.price) / 2))
+  const unit = Math.round(Number(rawPrice) * 100)
+  const units = priceUnit === 'per couple' ? Math.ceil(guests / 2) : guests
   const total = unit * units
   if (!Number.isSafeInteger(total) || unit <= 0) throw new BookingError('This stay does not have a valid online price.')
-  return { unit_price_paise: unit, billable_units: units, total_amount_paise: total, price_unit: stay.price_unit }
+  return { unit_price_paise: unit, billable_units: units, total_amount_paise: total, price_unit: priceUnit }
 }
 export async function hashToken(token) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
@@ -77,7 +81,7 @@ export function makeStore(db) {
   return {
     async find(id) { return checked(await db.from('bookings').select('*').eq('id', id).maybeSingle()) },
     async byOrder(id) { return checked(await db.from('bookings').select('*').eq('razorpay_order_id', id).maybeSingle()) },
-    async stay(id) { return checked(await db.from('staying_experiences').select('id,name,price,price_unit,is_published').eq('id', id).maybeSingle()) },
+    async stay(id) { return checked(await db.from('staying_experiences').select('id,name,price,price_unit,price_per_person,price_per_couple,is_published').eq('id', id).maybeSingle()) },
     async recentCount(email) {
       const result = await db.from('bookings').select('id', { count: 'exact', head: true }).eq('email', email).gte('created_at', new Date(Date.now() - 15 * 60000).toISOString())
       checked(result); return result.count || 0
@@ -134,7 +138,7 @@ export function makeBookingService({ store, razorpay, keyId, keySecret, webhookS
     const guest = validateGuest(input)
     if (await store.recentCount(guest.email) >= 5) throw new BookingError('Too many booking attempts. Please try again in 15 minutes or contact the camp.', 429)
     const stay = await store.stay(input.stay)
-    const quote = quoteStay(stay, guest.guests)
+    const quote = quoteStay(stay, guest.guests, input.price_unit)
     const booking = {
       id, access_token_hash: await hashToken(token), stay_id: stay.id, stay_name: stay.name,
       ...guest, ...quote, currency: 'INR',

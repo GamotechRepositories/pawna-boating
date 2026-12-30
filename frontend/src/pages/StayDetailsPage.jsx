@@ -24,7 +24,16 @@ export default function StayDetailsPage() {
       <div className="min-w-0 self-center px-3 py-5 sm:p-6 lg:p-8">
         {stay.tag && <p className="text-xs font-semibold uppercase tracking-widest text-jungle">{stay.tag}</p>}
         <h1 className={`${stay.tag ? 'mt-2' : ''} font-display text-2xl leading-tight text-balance text-mountain sm:text-3xl lg:text-4xl`}>{stay.name}</h1>
-        <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-3xl font-semibold tabular-nums text-mountain">₹{stay.price}<span className="text-sm font-normal text-forest/75">{stay.priceUnit}</span></p>
+        <div className="mt-5 flex flex-wrap items-stretch gap-3">
+          <div className="rounded-xl border border-sand bg-river-surface/40 px-4 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-forest/65">Per person</p>
+            <p className="mt-0.5 text-2xl font-semibold tabular-nums text-mountain sm:text-3xl">₹{stay.pricePerPerson}</p>
+          </div>
+          <div className="rounded-xl border border-sand bg-river-surface/40 px-4 py-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-forest/65">Per couple</p>
+            <p className="mt-0.5 text-2xl font-semibold tabular-nums text-mountain sm:text-3xl">₹{stay.pricePerCouple}</p>
+          </div>
+        </div>
         <p className="mt-3 max-w-xl text-sm leading-6 text-forest/80">{stay.description}</p>
         {stay.id === 'villa' && <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-jungle/5 px-3 py-1.5 text-xs font-semibold text-jungle"><Icon name="flame" className="size-4" />Private bonfire included</p>}
         <dl className="mt-5 grid grid-cols-2 gap-4 border-y border-sand py-4">

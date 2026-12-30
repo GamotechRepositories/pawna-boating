@@ -5,7 +5,9 @@ import { bookingRequest, launchCheckout, newBookingAttempt, bookingFingerprint }
 
 const storageKey = 'pawna-booking-attempt'
 function initialValues() {
-  return { name: '', phone: '', email: '', date: '', guests: '2', stay: new URLSearchParams(window.location.search).get('stay') || 'camping', notes: '' }
+  const params = new URLSearchParams(window.location.search)
+  const unit = params.get('unit') === 'per couple' ? 'per couple' : 'per person'
+  return { name: '', phone: '', email: '', date: '', guests: '2', stay: params.get('stay') || 'camping', price_unit: unit, notes: '' }
 }
 function restoreAttempt() {
   try { return JSON.parse(sessionStorage.getItem(storageKey)) || null } catch { return null }

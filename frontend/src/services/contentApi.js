@@ -1,3 +1,5 @@
+import { normalizeStayPrices } from '../utility/stayPricing'
+
 const projectUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
 export const contentApiConfigured = Boolean(projectUrl && publishableKey)
@@ -17,8 +19,7 @@ export function mediaUrl(value) {
 export function mapContent(table, row) {
   if (table === 'staying_experiences') return {
     ...row,
-    price: Number(row.price).toLocaleString('en-IN'),
-    priceUnit: row.price_unit,
+    ...normalizeStayPrices(row),
     image: mediaUrl(row.image_url),
     package: { title: row.package_title, accommodation: row.accommodation, inclusions: row.inclusions },
   }

@@ -1,8 +1,10 @@
+import { normalizeStayPrices } from './stayPricing.js'
+
 // label, database field, input type, required
 export const sections = {
   staying_experiences: { label: 'Stays', singular: 'stay', fields: [
     ['Stay ID', 'id', 'slug', true], ['Name', 'name', 'text', true],
-    ['Price (₹)', 'price', 'money', true], ['Price unit', 'price_unit', 'unit', true],
+    ['Per person price (₹)', 'price_per_person', 'money', true], ['Per couple price (₹)', 'price_per_couple', 'money', true],
     ['Short tag', 'tag', 'text'], ['Description', 'description', 'textarea', true],
     ['Image URL or /media path', 'image_url', 'media', true], ['Icon', 'icon', 'icon', true],
     ['Package title', 'package_title', 'text', true], ['Accommodation', 'accommodation', 'text', true],
@@ -19,10 +21,15 @@ export const sections = {
   ] },
 }
 export function editValues(table, row) {
+  const prices = table === 'staying_experiences' && row ? normalizeStayPrices(row) : null
   return {
     ...Object.fromEntries(sections[table].fields.map(([, key]) => [key, row?.[key] ?? ''])),
+    ...(prices ? {
+      price_per_person: Number.isFinite(prices.pricePerPersonAmount) ? prices.pricePerPersonAmount : '',
+      price_per_couple: Number.isFinite(prices.pricePerCoupleAmount) ? prices.pricePerCoupleAmount : '',
+    } : {}),
     inclusions: (row?.inclusions || []).join('\n'),
-    price_unit: row?.price_unit || 'per person', icon: row?.icon || 'tent',
+    icon: row?.icon || 'tent',
     sort_order: row?.sort_order ?? 0, is_published: row?.is_published ?? false,
   }
 }
@@ -47,6 +54,10 @@ export function buildPayload(table, values, existingId) {
     result[key] = value
   }
   if (existingId && table !== 'reviews') result.id = existingId
+  if (table === 'staying_experiences') {
+    result.price = result.price_per_person
+    result.price_unit = 'per person'
+  }
   const order = Number(values.sort_order)
   if (!Number.isInteger(order) || order < -2147483648 || order > 2147483647) throw new Error('Display order must be a whole number.')
   return { ...result, sort_order: order, is_published: Boolean(values.is_published) }

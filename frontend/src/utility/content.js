@@ -2,6 +2,7 @@ import glampingImage from '../assets/glamping-tents-comp.webp'
 import villaImage from '../assets/Villa-comp.webp'
 import tentsImage from '../assets/tents-comp.webp'
 import containerImage from '../assets/container-rooms-comp.webp'
+import { normalizeStayPrices } from './stayPricing'
 
 export const brand = 'Pawna Boating & Jungle River Camp'
 export const bookingPhones = ['8282841919', '9975212123']
@@ -14,11 +15,11 @@ export const photos = {
   boating: 'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1400&q=85',
 }
 export const stays = [
-  { id: 'camping', name: 'Camping', price: '999', priceUnit: 'per person', tag: '', description: 'Trade city lights for starry skies and the simple joy of sleeping outdoors.', image: photos.camping, icon: 'tent' },
-  { id: 'container', name: 'Container Room', price: '3,300', priceUnit: 'per couple', tag: 'A different kind of escape', description: 'A unique space to unwind, with a little more room between you and the everyday.', image: photos.container, icon: 'home' },
-  { id: 'villa', name: "Villa's with private Bonfire", price: '1,899', priceUnit: 'per person', tag: 'Make room for everyone', description: 'Bring your favourite people together for an easy, unhurried getaway with a private bonfire.', image: photos.villa, icon: 'home' },
-  { id: 'glamping', name: 'Glamping Tents', price: '1,359', priceUnit: 'per person', tag: 'The best of both worlds', description: 'The spirit of camping, with a more comfortable place to call it a night.', image: photos.glamping, icon: 'tent' },
-]
+  { id: 'camping', name: 'Camping', price: 999, priceUnit: 'per person', price_per_person: 999, price_per_couple: 1998, tag: '', description: 'Trade city lights for starry skies and the simple joy of sleeping outdoors.', image: photos.camping, icon: 'tent' },
+  { id: 'container', name: 'Container Room', price: 1650, priceUnit: 'per person', price_per_person: 1650, price_per_couple: 3300, tag: 'A different kind of escape', description: 'A unique space to unwind, with a little more room between you and the everyday.', image: photos.container, icon: 'home' },
+  { id: 'villa', name: "Villa's with private Bonfire", price: 1899, priceUnit: 'per person', price_per_person: 1899, price_per_couple: 3798, tag: 'Make room for everyone', description: 'Bring your favourite people together for an easy, unhurried getaway with a private bonfire.', image: photos.villa, icon: 'home' },
+  { id: 'glamping', name: 'Glamping Tents', price: 1359, priceUnit: 'per person', price_per_person: 1359, price_per_couple: 2718, tag: 'The best of both worlds', description: 'The spirit of camping, with a more comfortable place to call it a night.', image: photos.glamping, icon: 'tent' },
+].map(stay => ({ ...stay, ...normalizeStayPrices(stay) }))
 export const activities = [
   { name: 'Darts', category: 'Games', icon: 'target', description: 'Take aim and enjoy a friendly game of darts.' },
   { name: 'Table tennis', category: 'Games', icon: 'target', description: 'Challenge your group to a game of table tennis.' },

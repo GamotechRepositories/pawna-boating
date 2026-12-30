@@ -10,12 +10,13 @@ export default function StayCard({ stay, index, title = stay.name, carousel = fa
           <div className="overflow-hidden bg-sand">
             <img src={stay.image} alt={`${stay.name} inspiration — illustrative photography`} loading="lazy" className="aspect-[4/4.5] w-full object-cover transition-transform duration-1000 ease-in-out motion-safe:group-hover:scale-105" />
           </div>
-          <div className="relative z-10 -mt-7  bg-white px-2 py-2 sm:px-3 text-center ">
-            <h3 className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1  text-base leading-tight  font-semibold">
-              <span>{title}</span>
-              <span className="whitespace-nowrap">₹{stay.price}</span>
-            </h3>
-            <p className="mt-1 text-xs text-forest/75">{stay.priceUnit}</p>
+          <div className="relative z-10 -mt-7 bg-white px-2 py-2.5 sm:px-3 text-center">
+            <h3 className="text-base leading-tight font-semibold text-mountain">{title}</h3>
+            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs tabular-nums">
+              <span className="whitespace-nowrap"><strong className="font-semibold text-forest">₹{stay.pricePerPerson}</strong> <span className="text-forest/75">per person</span></span>
+              <span aria-hidden="true" className="text-forest/30">·</span>
+              <span className="whitespace-nowrap"><strong className="font-semibold text-forest">₹{stay.pricePerCouple}</strong> <span className="text-forest/75">per couple</span></span>
+            </div>
           </div>
         </div>
       </Link>
